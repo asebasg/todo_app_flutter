@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'task_detail_page.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const MyApp());
@@ -12,7 +14,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Login App',
+      title: 'TODO App Flutter',
       theme: ThemeData(primarySwatch: Colors.blue),
       home: const LoginPage(),
     );
@@ -237,10 +239,6 @@ class _RegisterPageState extends State<RegisterPage> {
 }
 
 // * Pagina de inicio (home)
-// ! REVISAR
-///
-// - Agregar - pagina 22:
-
 class HomePage extends StatefulWidget {
   final String username;
 
@@ -363,17 +361,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            // ElevatedButton.icon(
-            //   onPressed: () {
-            //     Navigator.push(
-            //       context,
-            //       MaterialPageRoute(builder: (context) => const TasksPage()),
-            //     );
-            //   },
-            //   icon: const Icon(Icons.list),
-            //   label: const Text("Ir a Tareas"),
-            // ),
           ],
         ),
       ),
@@ -390,126 +377,87 @@ class TasksPage extends StatefulWidget {
 }
 
 class _TasksPageState extends State<TasksPage> {
-  final List<String> _tasks = [
-    "Aprender Flutter",
-    "Repasar widgets",
-    "Hacer login",
-  ];
-  final TextEditingController _taskController = TextEditingController();
+  final TextEditingController _controller = TextEditingController();
+  List<String> tasks = [];
+  @override
+  void initState() {
+    super.initState();
+    _loadTasks();
+  }
 
-  void _addTask() {
-    final text = _taskController.text.trim();
-    if (text.isEmpty) return;
+  Future<void> _loadTasks() async {
+    final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _tasks.add(text);
+      tasks = prefs.getStringList("tasks") ?? [];
     });
-    _taskController.clear();
+  }
+
+  Future<void> _saveTasks() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList("tasks", tasks);
+  }
+
+  void _addTask(String task) {
+    setState(() {
+      tasks.add(task);
+    });
+    _saveTasks();
   }
 
   void _removeTask(int index) {
     setState(() {
-      _tasks.removeAt(index);
+      tasks.removeAt(index);
     });
+    _saveTasks();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Lista de Tareas"),
-        backgroundColor: Colors.lightGreen[300],
-      ),
+      appBar: AppBar(title: const Text("Mis Tareas")),
       body: Column(
         children: [
-          const SizedBox(height: 30), // Espacio entre AppBar y el texto
-          const Text(
-            "Aqui podras gestionar tus tareas",
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-
-          const SizedBox(height: 10), // Espaciado entre textos
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth:
-                    400, // ancho máximo para que no ocupe toda la pantalla
-                minWidth: 200, // ancho mínimo para responsividad
-              ),
-              child: Card(
-                elevation: 5,
-                color: Colors.blue[100],
-                child: Container(
-                  margin: const EdgeInsets.all(5.0),
-                  padding: const EdgeInsets.all(6.0),
-                  child: const ListTile(
-                    leading: Icon(
-                      Icons.lightbulb,
-                      size: 30,
-                      color: Colors.blueAccent,
-                    ),
-                    title: Text(
-                      "Protip: Para eliminar una tarea, desliza hacia la izquierda.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w200,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10), // Espaciado entre textos
-          // Caja de texto para agregar tareas
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
-                    controller: _taskController,
-                    decoration: const InputDecoration(
-                      labelText: "Nueva tarea",
-                      border: OutlineInputBorder(),
-                    ),
+                    controller: _controller,
+                    decoration: const InputDecoration(hintText: "Nueva tarea"),
                   ),
                 ),
-                const SizedBox(width: 10),
-                ElevatedButton(
-                  onPressed: _addTask,
-                  child: const Text("Agregar"),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: () {
+                    if (_controller.text.isNotEmpty) {
+                      _addTask(_controller.text);
+                      _controller.clear();
+                    }
+                  },
                 ),
               ],
             ),
           ),
-          // Lista de tareas
           Expanded(
             child: ListView.builder(
-              itemCount: _tasks.length,
-              itemBuilder: (context, i) {
-                final item = _tasks[i];
+              itemCount: tasks.length,
+              itemBuilder: (context, index) {
+                final item = tasks[index];
                 return Dismissible(
-                  key: ValueKey(item + i.toString()),
-                  direction: DismissDirection.endToStart,
-                  onDismissed: (_) => _removeTask(i),
-                  background: Container(
-                    color: Colors.red,
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    child: const Icon(Icons.delete, color: Colors.white),
-                  ),
+                  key: Key(item),
+                  onDismissed: (direction) {
+                    _removeTask(index);
+                  },
+                  background: Container(color: Colors.red),
                   child: Card(
                     child: ListTile(
-                      leading: const Icon(Icons.check_circle_outline),
                       title: Text(item),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => TaskDetailPage(task: item),
+                            builder: (_) => TaskDetailPage(task: item),
                           ),
                         );
                       },
@@ -590,6 +538,7 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
+// * Menu lateral de navegacion
 class _DashboardPageState extends State<DashboardPage> {
   int _selectedIndex = 0;
 
@@ -608,19 +557,54 @@ class _DashboardPageState extends State<DashboardPage> {
     setState(() {
       _selectedIndex = index;
     });
+    Navigator.pop(context); // cerrar el drawer automáticamente
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(title: const Text("Gestión de tareas")),
       body: _pages[_selectedIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Perfil"),
-          BottomNavigationBarItem(icon: Icon(Icons.list), label: "Tareas"),
-        ],
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            UserAccountsDrawerHeader(
+              accountName: Text(widget.username), // Nombre de usuario
+              accountEmail: const Text(
+                "correo@ejemplo.com", // Correo registrado
+              ),
+              currentAccountPicture: const CircleAvatar(
+                child: Icon(Icons.person, size: 40), // Avatar
+              ),
+            ),
+            ListTile(
+              // Perfil
+              leading: const Icon(Icons.person),
+              title: const Text("Perfil"),
+              onTap: () => _onItemTapped(0),
+            ),
+            ListTile(
+              // Tareas
+              leading: const Icon(Icons.list),
+              title: const Text("Tareas"),
+              onTap: () => _onItemTapped(1),
+            ),
+            const Divider(),
+            ListTile(
+              // Cerrar sesion
+              leading: const Icon(Icons.logout),
+              title: const Text("Cerrar sesión"),
+              onTap: () {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                  (route) => false,
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
