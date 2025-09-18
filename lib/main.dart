@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'task_detail_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -13,14 +12,14 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'TODO App',
+      title: 'Login App',
       theme: ThemeData(primarySwatch: Colors.blue),
       home: const LoginPage(),
     );
   }
 }
 
-// * Pagina de login
+// * Pagina de registro/login
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -232,276 +231,157 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
           ],
         ),
-
       ),
-
     );
-
   }
 }
 
-// * Dashboard de inicio
+// * Pagina de inicio (home)
+// ! REVISAR
+///
+// - Agregar - pagina 22:
+
 class HomePage extends StatefulWidget {
-final String username;
+  final String username;
 
-const HomePage({super.key, required this.username});
+  const HomePage({super.key, required this.username});
 
-@override
-State<HomePage> createState() => _HomePageState();
+  @override
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-String name = "Nombre de Usuario";
-String email = "correo@ejemplo.com";
-String bio = "Aquí va una breve descripción del usuario.";
-@override
-void initState() {
-super.initState();
-_loadProfile();
-}
+  String name = "Nombre de Usuario";
+  String email = "correo@ejemplo.com";
+  String bio = "Aquí va una breve descripción del usuario.";
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
 
-Future<void> _loadProfile() async {
-final prefs = await SharedPreferences.getInstance();
-setState(() {
-name = prefs.getString("name") ?? name;
-email = prefs.getString("email") ?? email;
-bio = prefs.getString("bio") ?? bio;
-});
-}
+  Future<void> _loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      name = prefs.getString("name") ?? name;
+      email = prefs.getString("email") ?? email;
+      bio = prefs.getString("bio") ?? bio;
+    });
+  }
 
-Future<void> _saveProfile(String key, String value) async {
-final prefs = await SharedPreferences.getInstance();
-await prefs.setString(key, value);
-}
+  Future<void> _saveProfile(String key, String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, value);
+  }
 
-void _editField(String field, String currentValue, Function(String) onSave, String key) {
-final controller = TextEditingController(text: currentValue);
-showDialog(
-context: context,
-builder: (context) => AlertDialog(
-title: Text("Editar $field"),
-content: TextField(controller: controller),
-actions: [
-TextButton(
-onPressed: () => Navigator.pop(context),
-child: const Text("Cancelar"),
-),
-ElevatedButton(
-onPressed: () {
-final newValue = controller.text;
-onSave(newValue);
-_saveProfile(key, newValue);
-Navigator.pop(context);
-},
-child: const Text("Guardar"),
-),
-],
-),
-);
-}
-@override
-Widget build(BuildContext context) {
-return Scaffold(
-appBar: AppBar(title: const Text("Perfil")),
-body: SingleChildScrollView(
-padding: const EdgeInsets.all(20),
-child: Column(
-children: [
-const CircleAvatar(
-radius: 60,
-backgroundImage: AssetImage("assets/avatar.png"),
-),
-const SizedBox(height: 20),
-Card(
-child: ListTile(
-leading: const Icon(Icons.person),
-title: Text(name),
-trailing: IconButton(
-icon: const Icon(Icons.edit),
-onPressed: () => _editField("Nombre", name, (v) => setState(() => name = v), "name"),
-),
-),
-),
-Card(
-child: ListTile(
-leading: const Icon(Icons.email),
-title: Text(email),
-trailing: IconButton(
-icon: const Icon(Icons.edit),
-onPressed: () => _editField("Correo", email, (v) => setState(() => email = v), "email"),
-),
-),
-),
-Card(
-child: ListTile(
-leading: const Icon(Icons.info),
-title: Text(bio),
-trailing: IconButton(
-icon: const Icon(Icons.edit),
-onPressed: () => _editField("Biografía", bio, (v) => setState(() => bio = v), "bio"),
-),
-),
-),
-],
-),
-),
-);
-}
-}
-
-// * Guardar lista completa de tareas
-class TasksPage extends StatefulWidget {
-const TasksPage({super.key});
-
-@override
-State<TasksPage> createState() => _TasksPageState();
-}
-
-class _TasksPageState extends State<TasksPage> {
-final TextEditingController _controller = TextEditingController();
-List<String> tasks = [];
-@override
-void initState() {
-super.initState();
-_loadTasks();
-}
-
-Future<void> _loadTasks() async {
-final prefs = await SharedPreferences.getInstance();
-setState(() {
-tasks = prefs.getStringList("tasks") ?? [];
-});
-}
-
-Future<void> _saveTasks() async {
-final prefs = await SharedPreferences.getInstance();
-await prefs.setStringList("tasks", tasks);
-}
-
-void _addTask(String task) {
-setState(() {
-tasks.add(task);
-});
-_saveTasks();
-}
-
-void _removeTask(int index) {
-setState(() {
-tasks.removeAt(index);
-});
-_saveTasks();
-}
-
-@override
-Widget build(BuildContext context) {
-return Scaffold(
-appBar: AppBar(title: const Text("Mis Tareas")),
-body: Column(
-children: [
-Padding(
-padding: const EdgeInsets.all(8),
-child: Row(
-children: [
-Expanded(
-child: TextField(
-controller: _controller,
-decoration: const InputDecoration(
-hintText: "Nueva tarea",
-),
-),
-),
-IconButton(
-icon: const Icon(Icons.add),
-onPressed: () {
-if (_controller.text.isNotEmpty) {
-_addTask(_controller.text);
-_controller.clear();
-}
-},
-),
-],
-),
-),
-Expanded(
-child: ListView.builder(
-itemCount: tasks.length,
-itemBuilder: (context, index) {
-final item = tasks[index];
-return Dismissible(
-key: Key(item),
-onDismissed: (direction) {
-_removeTask(index);
-},
-background: Container(color: Colors.red),
-child: Card(
-child: ListTile(
-title: Text(item),
-onTap: () {
-Navigator.push(
-context,
-MaterialPageRoute(
-builder: (_) => TaskDetailPage(task: item),
-),
-);
-},
-),
-),
-);
-},
-),
-),
-],
-),
-);
-}
-}
-
-// * Pagina de detalle de tarea
-class TaskDetailPage extends StatelessWidget {
-  final String task;
-
-  const TaskDetailPage({super.key, required this.task});
-  
+  void _editField(
+    String field,
+    String currentValue,
+    Function(String) onSave,
+    String key,
+  ) {
+    final controller = TextEditingController(text: currentValue);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Editar $field"),
+        content: TextField(controller: controller),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancelar"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newValue = controller.text;
+              onSave(newValue);
+              _saveProfile(key, newValue);
+              Navigator.pop(context);
+            },
+            child: const Text("Guardar"),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Detalle de Tarea"),
-        backgroundColor: Colors.lightGreen[300],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
+      appBar: AppBar(title: const Text("Perfil")),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.task, size: 100, color: Colors.lightGreen),
-            const SizedBox(height: 20),
-            Text(
-              task,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
+            const CircleAvatar(
+              radius: 60,
+              backgroundImage: AssetImage("assets/avatar.png"),
             ),
             const SizedBox(height: 20),
-            const Text(
-              "Aquí puedes agregar más detalles sobre la tarea, como descripción, fecha límite, etc.",
-              style: TextStyle(fontSize: 16),
-              textAlign: TextAlign.center,
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(name),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _editField(
+                    "Nombre",
+                    name,
+                    (v) => setState(() => name = v),
+                    "name",
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 30),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text("Volver"),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.email),
+                title: Text(email),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _editField(
+                    "Correo",
+                    email,
+                    (v) => setState(() => email = v),
+                    "email",
+                  ),
+                ),
+              ),
             ),
-    ],
-  ),
-);
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.info),
+                title: Text(bio),
+                trailing: IconButton(
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => _editField(
+                    "Biografía",
+                    bio,
+                    (v) => setState(() => bio = v),
+                    "bio",
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            // ElevatedButton.icon(
+            //   onPressed: () {
+            //     Navigator.push(
+            //       context,
+            //       MaterialPageRoute(builder: (context) => const TasksPage()),
+            //     );
+            //   },
+            //   icon: const Icon(Icons.list),
+            //   label: const Text("Ir a Tareas"),
+            // ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
-// * Funcionalidad de tareas
+// * Pestaña de tareas
 class TasksPage extends StatefulWidget {
   const TasksPage({super.key});
 
@@ -645,6 +525,61 @@ class _TasksPageState extends State<TasksPage> {
   }
 }
 
+// * Detalles de tareas
+class TaskDetailPage extends StatelessWidget {
+  final String task;
+
+  const TaskDetailPage({super.key, required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Detalle de la Tarea")),
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Card(
+          elevation: 4,
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Descripción:",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  "Aquí podrías agregar más detalles sobre la tarea, como fecha de vencimiento prioridad o comentarios.",
+                  style: TextStyle(fontSize: 16),
+                ),
+                const SizedBox(height: 30),
+                Center(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context); // volver a la lista
+                    },
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text("Volver"),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // * Dashboard page
 class DashboardPage extends StatefulWidget {
   final String username;
@@ -673,53 +608,22 @@ class _DashboardPageState extends State<DashboardPage> {
     setState(() {
       _selectedIndex = index;
     });
-    Navigator.pop(context); // cerrar el drawer automáticamente
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("TODO App"),
-        backgroundColor: Colors.purple[300],
-      ),
       body: _pages[_selectedIndex],
-      drawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            UserAccountsDrawerHeader(
-              accountName: Text(widget.username),
-              accountEmail: const Text("correo@ejemplo.com"),
-              currentAccountPicture: const CircleAvatar(
-                child: Icon(Icons.person, size: 40),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.person),
-              title: const Text("Perfil"),
-              onTap: () => _onItemTapped(0),
-            ),
-            ListTile(
-              leading: const Icon(Icons.list),
-              title: const Text("Tareas"),
-              onTap: () => _onItemTapped(1),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: const Text("Cerrar sesión"),
-              onTap: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (context) => const LoginPage()),
-                  (route) => false,
-                );
-              },
-            ),
-          ],
-        ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Perfil"),
+          BottomNavigationBarItem(icon: Icon(Icons.list), label: "Tareas"),
+        ],
       ),
     );
   }
 }
+
+// - PAGINA 29
