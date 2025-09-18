@@ -1,6 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'task_detail_page.dart';
 import 'package:image_picker/image_picker.dart';
 
 void main() {
@@ -243,7 +243,6 @@ class HomePage extends StatefulWidget {
   final String username;
 
   const HomePage({super.key, required this.username});
-
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -252,6 +251,8 @@ class _HomePageState extends State<HomePage> {
   String name = "Nombre de Usuario";
   String email = "correo@ejemplo.com";
   String bio = "Aquí va una breve descripción del usuario.";
+  String? imagePath;
+
   @override
   void initState() {
     super.initState();
@@ -264,12 +265,25 @@ class _HomePageState extends State<HomePage> {
       name = prefs.getString("name") ?? name;
       email = prefs.getString("email") ?? email;
       bio = prefs.getString("bio") ?? bio;
+      imagePath = prefs.getString("imagePath");
     });
   }
 
   Future<void> _saveProfile(String key, String value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(key, value);
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null) {
+      setState(() {
+        imagePath = pickedFile.path;
+      });
+      _saveProfile("imagePath", pickedFile.path);
+    }
   }
 
   void _editField(
@@ -311,9 +325,29 @@ class _HomePageState extends State<HomePage> {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const CircleAvatar(
-              radius: 60,
-              backgroundImage: AssetImage("assets/avatar.png"),
+            Center(
+              child: Stack(
+                children: [
+                  CircleAvatar(
+                    radius: 60,
+                    backgroundImage: imagePath != null
+                        ? FileImage(File(imagePath!))
+                        : const AssetImage("assets/avatar.png")
+                              as ImageProvider,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: CircleAvatar(
+                      backgroundColor: Colors.blue,
+                      child: IconButton(
+                        icon: const Icon(Icons.camera_alt, color: Colors.white),
+                        onPressed: _pickImage,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             Card(
