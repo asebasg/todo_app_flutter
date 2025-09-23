@@ -53,7 +53,7 @@ class TaskDetailPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 Text(
                   "Fecha límite: ${task.deadline}",
-                  style: const TextStyle(fontSize: 16),
+                  style: TextStyle(fontSize: 16, color: Colors.grey[700]),
                 ),
                 Text(
                   "Prioridad: ${task.priority}",
