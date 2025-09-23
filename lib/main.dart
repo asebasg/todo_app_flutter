@@ -4,11 +4,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart'; // ← NUEVO IMPORT
 import 'task_page.dart';
-
+import 'theme_notifier.dart'; // ← NUEVO IMPORT
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ThemeNotifier(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -16,10 +22,20 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeNotifier = Provider.of<ThemeNotifier>(context);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TODO App Flutter',
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: ThemeData(
+        brightness: Brightness.light,
+        primarySwatch: Colors.blue,
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        primarySwatch: Colors.blue,
+      ),
+      themeMode: themeNotifier.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: const LoginPage(),
     );
   }
@@ -427,7 +443,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _pages = [
       HomePage(username: widget.username), // Perfil
-        const TasksPage(), // Tareas
+      const TasksPage(), // Tareas
     ];
   }
 
@@ -448,29 +464,39 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: EdgeInsets.zero,
           children: [
             UserAccountsDrawerHeader(
-              accountName: Text(widget.username), // Nombre de usuario
-              accountEmail: const Text(
-                "correo@ejemplo.com", // Correo registrado
-              ),
+              accountName: Text(
+                widget.username,
+              ), // Usa el nombre del usuario logueado
+              accountEmail: const Text("correo@ejemplo.com"),
               currentAccountPicture: const CircleAvatar(
-                child: Icon(Icons.person, size: 40), // Avatar
+                child: Icon(Icons.person, size: 40),
               ),
             ),
             ListTile(
-              // Perfil
               leading: const Icon(Icons.person),
               title: const Text("Perfil"),
               onTap: () => _onItemTapped(0),
             ),
             ListTile(
-              // Tareas
               leading: const Icon(Icons.list),
               title: const Text("Tareas"),
               onTap: () => _onItemTapped(1),
             ),
             const Divider(),
+            Consumer<ThemeNotifier>(
+              builder: (context, themeNotifier, child) {
+                return SwitchListTile(
+                  title: const Text("Modo oscuro"),
+                  secondary: const Icon(Icons.brightness_6),
+                  value: themeNotifier.isDarkMode,
+                  onChanged: (value) {
+                    themeNotifier.toggleTheme();
+                  },
+                );
+              },
+            ),
+            const Divider(),
             ListTile(
-              // Cerrar sesion
               leading: const Icon(Icons.logout),
               title: const Text("Cerrar sesión"),
               onTap: () {
