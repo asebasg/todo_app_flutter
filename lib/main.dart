@@ -1,10 +1,20 @@
+// lib/main.dart
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'task_page.dart';
+import 'theme_notifier.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => ThemeNotifier(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -12,10 +22,20 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeNotifier = Provider.of<ThemeNotifier>(context);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TODO App Flutter',
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: ThemeData(
+        brightness: Brightness.light,
+        primarySwatch: Colors.blue,
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        primarySwatch: Colors.blue,
+      ),
+      themeMode: themeNotifier.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: const LoginPage(),
     );
   }
@@ -402,166 +422,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// * Pestaña de tareas
-class TasksPage extends StatefulWidget {
-  const TasksPage({super.key});
-
-  @override
-  State<TasksPage> createState() => _TasksPageState();
-}
-
-class _TasksPageState extends State<TasksPage> {
-  final TextEditingController _controller = TextEditingController();
-  List<String> tasks = [];
-  @override
-  void initState() {
-    super.initState();
-    _loadTasks();
-  }
-
-  Future<void> _loadTasks() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      tasks = prefs.getStringList("tasks") ?? [];
-    });
-  }
-
-  Future<void> _saveTasks() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList("tasks", tasks);
-  }
-
-  void _addTask(String task) {
-    setState(() {
-      tasks.add(task);
-    });
-    _saveTasks();
-  }
-
-  void _removeTask(int index) {
-    setState(() {
-      tasks.removeAt(index);
-    });
-    _saveTasks();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Mis Tareas")),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(hintText: "Nueva tarea"),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: () {
-                    if (_controller.text.isNotEmpty) {
-                      _addTask(_controller.text);
-                      _controller.clear();
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: tasks.length,
-              itemBuilder: (context, index) {
-                final item = tasks[index];
-                return Dismissible(
-                  key: Key(item),
-                  onDismissed: (direction) {
-                    _removeTask(index);
-                  },
-                  background: Container(color: Colors.red),
-                  child: Card(
-                    child: ListTile(
-                      title: Text(item),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TaskDetailPage(task: item),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// * Detalles de tareas
-class TaskDetailPage extends StatelessWidget {
-  final String task;
-
-  const TaskDetailPage({super.key, required this.task});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Detalle de la Tarea")),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Card(
-          elevation: 4,
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  task,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  "Descripción:",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  "Aquí podrías agregar más detalles sobre la tarea, como fecha de vencimiento prioridad o comentarios.",
-                  style: TextStyle(fontSize: 16),
-                ),
-                const SizedBox(height: 30),
-                Center(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context); // volver a la lista
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                    label: const Text("Volver"),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // * Dashboard page
 class DashboardPage extends StatefulWidget {
   final String username;
@@ -604,29 +464,39 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: EdgeInsets.zero,
           children: [
             UserAccountsDrawerHeader(
-              accountName: Text(widget.username), // Nombre de usuario
-              accountEmail: const Text(
-                "correo@ejemplo.com", // Correo registrado
-              ),
+              accountName: Text(
+                widget.username,
+              ), // Usa el nombre del usuario logueado
+              accountEmail: const Text("correo@ejemplo.com"),
               currentAccountPicture: const CircleAvatar(
-                child: Icon(Icons.person, size: 40), // Avatar
+                child: Icon(Icons.person, size: 40),
               ),
             ),
             ListTile(
-              // Perfil
               leading: const Icon(Icons.person),
               title: const Text("Perfil"),
               onTap: () => _onItemTapped(0),
             ),
             ListTile(
-              // Tareas
               leading: const Icon(Icons.list),
               title: const Text("Tareas"),
               onTap: () => _onItemTapped(1),
             ),
             const Divider(),
+            Consumer<ThemeNotifier>(
+              builder: (context, themeNotifier, child) {
+                return SwitchListTile(
+                  title: const Text("Modo oscuro"),
+                  secondary: const Icon(Icons.brightness_6),
+                  value: themeNotifier.isDarkMode,
+                  onChanged: (value) {
+                    themeNotifier.toggleTheme();
+                  },
+                );
+              },
+            ),
+            const Divider(),
             ListTile(
-              // Cerrar sesion
               leading: const Icon(Icons.logout),
               title: const Text("Cerrar sesión"),
               onTap: () {
@@ -643,5 +513,3 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 }
-
-// - PAGINA 29
