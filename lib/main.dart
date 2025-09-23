@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart'; // ← NUEVO IMPORT
+import 'package:provider/provider.dart';
 import 'task_page.dart';
-import 'theme_notifier.dart'; // ← NUEVO IMPORT
+import 'theme_notifier.dart';
 
 void main() {
   runApp(

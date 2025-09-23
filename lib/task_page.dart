@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'task_detail_page.dart';
 import 'task_model.dart';
+import 'notification_service.dart';
 
 class TasksPage extends StatefulWidget {
   const TasksPage({super.key});
@@ -120,13 +121,25 @@ class _TasksPageState extends State<TasksPage> {
                 ElevatedButton(
                   onPressed: () {
                     if (titleController.text.isNotEmpty) {
-                      _addTask(
-                        Task(
-                          title: titleController.text,
-                          deadline: deadline,
-                          priority: priority,
-                        ),
+                      final task = Task(
+                        title: titleController.text,
+                        deadline: deadline,
+                        priority: priority,
                       );
+                      _addTask(task);
+
+                      // Programar notificación el mismo día a las 9 AM
+                      final scheduledDate = DateTime.parse(
+                        deadline,
+                      ).add(const Duration(hours: 9));
+                      NotificationService.showNotification(
+                        DateTime.now().millisecondsSinceEpoch ~/
+                            1000, // ID único
+                        "Recordatorio de tarea",
+                        "No olvides: ${task.title}",
+                        scheduledDate,
+                      );
+
                       Navigator.pop(context);
                     }
                   },
