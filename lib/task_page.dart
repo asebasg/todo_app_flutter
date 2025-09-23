@@ -1,4 +1,3 @@
-// lib/tasks_page.dart ✅
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'task_detail_page.dart';
@@ -12,8 +11,8 @@ class TasksPage extends StatefulWidget {
 }
 
 class _TasksPageState extends State<TasksPage> {
-  final TextEditingController _controller = TextEditingController();
   List<Task> tasks = [];
+  String filter = "Todas"; // Filtro activo
 
   @override
   void initState() {
@@ -28,33 +27,12 @@ class _TasksPageState extends State<TasksPage> {
       setState(() {
         tasks = Task.decode(tasksData);
       });
-    } else {
-      setState(() {
-        tasks = [];
-      });
     }
   }
 
   Future<void> _saveTasks() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString("tasks", Task.encode(tasks));
-  }
-
-  void _addTaskFromController() {
-    final title = _controller.text.trim();
-    if (title.isEmpty) return;
-
-    final task = Task(
-      title: title,
-      deadline: DateTime.now().toString().split(' ')[0],
-      priority: 'Media',
-    );
-
-    setState(() {
-      tasks.add(task);
-    });
-    _controller.clear();
-    _saveTasks();
   }
 
   void _addTask(Task task) {
@@ -81,7 +59,7 @@ class _TasksPageState extends State<TasksPage> {
   void _showAddTaskDialog() {
     final titleController = TextEditingController();
     String priority = "Media";
-    String deadline = DateTime.now().toString().split(' ')[0];
+    String deadline = DateTime.now().toString().split(" ")[0];
 
     showDialog(
       context: context,
@@ -113,7 +91,7 @@ class _TasksPageState extends State<TasksPage> {
                             );
                             if (pickedDate != null) {
                               setDialogState(() {
-                                deadline = pickedDate.toString().split(' ')[0];
+                                deadline = pickedDate.toString().split(" ")[0];
                               });
                             }
                           },
@@ -141,11 +119,10 @@ class _TasksPageState extends State<TasksPage> {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    final title = titleController.text.trim();
-                    if (title.isNotEmpty) {
+                    if (titleController.text.isNotEmpty) {
                       _addTask(
                         Task(
-                          title: title,
+                          title: titleController.text,
                           deadline: deadline,
                           priority: priority,
                         ),
@@ -163,49 +140,73 @@ class _TasksPageState extends State<TasksPage> {
     );
   }
 
+  // Método para aplicar filtro
+  List<Task> _getFilteredTasks() {
+    if (filter == "Todas") return tasks;
+    if (filter == "Pendientes") {
+      return tasks.where((t) => !t.completed).toList();
+    }
+    if (filter == "Completadas") {
+      return tasks.where((t) => t.completed).toList();
+    }
+    if (filter == "Alta" || filter == "Media" || filter == "Baja") {
+      return tasks.where((t) => t.priority == filter).toList();
+    }
+    return tasks;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final filteredTasks = _getFilteredTasks();
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Mis Tareas")),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(hintText: "Nueva tarea"),
-                    onSubmitted: (_) => _addTaskFromController(),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _addTaskFromController,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add_box_outlined),
-                  tooltip: 'Agregar con más opciones',
-                  onPressed: _showAddTaskDialog,
-                ),
-              ],
-            ),
+      appBar: AppBar(
+        title: const Text("Mis Tareas"),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              setState(() {
+                filter = value;
+              });
+            },
+            itemBuilder: (context) {
+              return [
+                "Todas",
+                "Pendientes",
+                "Completadas",
+                "Alta",
+                "Media",
+                "Baja",
+              ].map((option) {
+                return PopupMenuItem(value: option, child: Text(option));
+              }).toList();
+            },
+            icon: const Icon(Icons.filter_list),
           ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: tasks.length,
+        ],
+      ),
+      body: filteredTasks.isEmpty
+          ? const Center(child: Text("No hay tareas con este filtro"))
+          : ListView.builder(
+              itemCount: filteredTasks.length,
               itemBuilder: (context, index) {
-                final task = tasks[index];
+                final task = filteredTasks[index];
                 return Dismissible(
                   key: Key(task.title + index.toString()),
-                  onDismissed: (direction) => _removeTask(index),
+                  onDismissed: (direction) {
+                    _removeTask(index);
+                  },
                   background: Container(color: Colors.red),
                   child: Card(
                     child: ListTile(
                       leading: Checkbox(
                         value: task.completed,
-                        onChanged: (value) => _toggleCompleted(index, value),
+                        onChanged: (value) {
+                          final originalIndex = tasks.indexOf(
+                            filteredTasks[index],
+                          );
+                          _toggleCompleted(originalIndex, value);
+                        },
                       ),
                       title: Text(
                         task.title,
@@ -232,9 +233,6 @@ class _TasksPageState extends State<TasksPage> {
                 );
               },
             ),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddTaskDialog,
         child: const Icon(Icons.add),
