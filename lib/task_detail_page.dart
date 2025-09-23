@@ -6,6 +6,30 @@ class TaskDetailPage extends StatelessWidget {
 
   const TaskDetailPage({super.key, required this.task});
 
+  // Helper para el tipo de color dependiendo de la tarea
+  Color _getPriorityColor(String priority) {
+    switch (priority) {
+      case 'Alta':
+        return Colors.red;
+      case 'Media':
+        return Colors.yellow;
+      case 'Baja':
+        return Colors.green;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  // Helper para el estado de la tarea
+  Color _getCompletedColor(bool completed) {
+    // Cambié String por bool
+    if (completed) {
+      return Colors.green;
+    } else {
+      return Colors.orange;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -33,11 +57,19 @@ class TaskDetailPage extends StatelessWidget {
                 ),
                 Text(
                   "Prioridad: ${task.priority}",
-                  style: const TextStyle(fontSize: 16),
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: _getPriorityColor(task.priority),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Text(
                   "Estado: ${task.completed ? "Completada" : "Pendiente"}",
-                  style: const TextStyle(fontSize: 16),
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: _getCompletedColor(task.completed),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
